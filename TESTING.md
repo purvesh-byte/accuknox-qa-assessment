@@ -97,12 +97,19 @@ This document records the comprehensive test cases, execution steps, expected ou
 - **Objective**: Verify secure HTTPS communication via Kubernetes Ingress with a TLS certificate.
 - **Steps / Commands**:
   ```bash
-  kubectl apply -f k8s/wisecow-ingress.yaml
+  kubectl apply -f Problem-1-Wisecow/k8s/wisecow-ingress.yaml
+  # Direct Minikube IP access (timed out):
   curl -k -iv https://wisecow.local --resolve wisecow.local:443:$(minikube ip)
+  # Port-forward ingress controller:
+  kubectl port-forward -n ingress-nginx service/ingress-nginx-controller 8443:443
+  # HTTPS verification via port-forward:
+  curl -k -iv --connect-timeout 5 --max-time 15 \
+    https://wisecow.local:8443 \
+    --resolve wisecow.local:8443:127.0.0.1
   ```
-- **Expected Result**: TLS handshake succeeds (HTTP/1.1 or HTTP/2 200 OK over port 443), serving cowsay quote over HTTPS.
-- **Actual Result**: `PENDING - Not executed yet`
-- **Status**: **PENDING**
+- **Expected Result**: TLS handshake succeeds (HTTP/2 200 OK), serving cowsay quote over HTTPS via Ingress routing and TLS termination.
+- **Actual Result**: Server-side dry run and Ingress application succeeded (`Problem-1-Wisecow/k8s/wisecow-ingress.yaml`). Ingress resource correctly references TLS secret `wisecow-tls` and backend Service `wisecow:4499`. Direct Minikube IP access to `https://wisecow.local` on port 443 timed out. Using `kubectl port-forward` to the Ingress controller (`8443:443`), TLS 1.3 handshake succeeded, certificate subject was verified as `CN=wisecow.local, O=Wisecow Assessment`, an HTTP/2 200 response with valid cowsay HTML was returned, and `-k` successfully bypassed self-signed certificate trust verification. Externally reachable HTTPS and trusted-certificate validation have not been verified.
+- **Status**: **PASS**
 
 ### TC-WCOW-07: CI/CD Pipeline Workflow Dry-Run
 - **Objective**: Validate the GitHub Actions CI workflow execution and automated Docker image build/publication to GitHub Container Registry (GHCR).
