@@ -1,0 +1,6 @@
+# Ignore unnecessary files when building the Docker image
+.git
+.github
+README.md
+LICENSE
+screenshots/
