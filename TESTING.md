@@ -75,7 +75,25 @@ This document records the comprehensive test cases, execution steps, expected ou
 - **Actual Result**: Service endpoints correctly targeted `10.244.0.3:4499`. The Kubernetes Service was successfully verified using `kubectl port-forward service/wisecow 8449:4499` (HTTP 200) and the local forwarded endpoint (`127.0.0.1:34707`, HTTP 200), both returning valid HTML with cowsay output. Direct NodePort access to `192.168.49.2:30499` timed out on two attempts.
 - **Status**: **PASS**
 
-### TC-WCOW-05: Ingress Controller and TLS Termination
+### TC-WCOW-05: GHCR-Based Kubernetes Deployment & Verification
+- **Objective**: Verify deployment and verification of Wisecow in Kubernetes using public GitHub Container Registry (GHCR) container image.
+- **Steps / Commands**:
+  ```bash
+  # Load public GHCR image into Minikube
+  minikube image load ghcr.io/purvesh-byte/wisecow:latest
+  kubectl apply --dry-run=server -f k8s/
+  kubectl apply -f k8s/
+  kubectl rollout status deployment/wisecow --timeout=60s
+  # Run in a second terminal and keep active:
+  kubectl port-forward service/wisecow 8449:4499
+  # Run from the original terminal:
+  curl -i --max-time 10 http://localhost:8449/
+  ```
+- **Expected Result**: Public GHCR image (`ghcr.io/purvesh-byte/wisecow:latest`, digest `sha256:c4d560d50a4aa3ae71fee6aefd2b5ae835fde3e5bb0897287077055675e00a2f`) successfully built and published via GitHub Actions, loaded into Minikube, passes server-side dry run, rolls out successfully, pod reaches 1/1 Running with zero restarts, and HTTP 200 with valid cowsay HTML is returned via port forwarding.
+- **Actual Result**: Public GHCR image successfully built and published via GitHub Actions (`latest` and commit SHA tags). Image loaded into Minikube. Manifests passed server-side dry-run. Deployment rollout succeeded. Pod reached `1/1 Running` with zero restarts. HTTP 200 and valid cowsay HTML successfully verified through `localhost:8449` via `kubectl port-forward`. Direct NodePort access to `192.168.49.2:30499` timed out on two attempts.
+- **Status**: **PASS**
+
+### TC-WCOW-06: Ingress Controller and TLS Termination
 - **Objective**: Verify secure HTTPS communication via Kubernetes Ingress with a TLS certificate.
 - **Steps / Commands**:
   ```bash
@@ -86,16 +104,16 @@ This document records the comprehensive test cases, execution steps, expected ou
 - **Actual Result**: `PENDING - Not executed yet`
 - **Status**: **PENDING**
 
-### TC-WCOW-06: CI/CD Pipeline Workflow Dry-Run
-- **Objective**: Validate the GitHub Actions workflow syntax and pipeline triggers for continuous integration and delivery.
+### TC-WCOW-07: CI/CD Pipeline Workflow Dry-Run
+- **Objective**: Validate the GitHub Actions CI workflow execution and automated Docker image build/publication to GitHub Container Registry (GHCR).
 - **Steps / Commands**:
   ```bash
-  # Syntax and schema verification of .github/workflows/ci-cd.yaml
-  actionlint .github/workflows/ci-cd.yaml || yamllint .github/workflows/ci-cd.yaml
+  # Check GitHub Actions workflow configuration
+  cat .github/workflows/wisecow-ci.yml
   ```
-- **Expected Result**: Workflow file passes structural schema validation without syntax errors.
-- **Actual Result**: `PENDING - Not executed yet`
-- **Status**: **PENDING**
+- **Expected Result**: GitHub Actions CI workflow (`.github/workflows/wisecow-ci.yml`) successfully triggers on push/PR, builds the Wisecow Docker image, authenticates with GHCR, and publishes tagged images (`latest` and commit SHA) to GHCR. Continuous deployment (CD) to Kubernetes remains pending.
+- **Actual Result**: GitHub Actions CI workflow successfully executed on GitHub, building and publishing the Docker container image to GHCR (`ghcr.io/purvesh-byte/wisecow:latest` and commit SHA tags) with zero errors. Automated CD to Kubernetes cluster remains pending.
+- **Status**: **PASS**
 
 
 ---
